@@ -28,9 +28,7 @@ class OutputDevices: ObservableObject {
     private var timerCancellable: AnyCancellable?
     private var outputSelectionCancellable: AnyCancellable?
     
-    private var consoleQueue = DispatchQueue(label: "consoleQueue", qos: .userInteractive)
-    
-    private var processQueue = DispatchQueue(label: "processQueue", qos: .userInitiated)
+    private var processQueue = DispatchQueue(label: "processQueue", qos: .utility)
     
     private var previousSampleRate: Float64?
     private var previousBitDepth: Int?
@@ -77,18 +75,30 @@ class OutputDevices: ObservableObject {
         //timer.upstream.connect().cancel()
     }
     
+    func cancelTimer() {
+        let cancel = { [weak self] in
+            guard let self else { return }
+            self.timerCalls = 0
+            self.timerCancellable?.cancel()
+            self.timerCancellable = nil
+        }
+        if Thread.isMainThread {
+            cancel()
+        } else {
+            DispatchQueue.main.async(execute: cancel)
+        }
+    }
+    
     func renewTimer() {
         if timerCancellable != nil { return }
         timerCancellable = Timer
-            .publish(every: 2, on: .main, in: .default)
+            .publish(every: 2, tolerance: 0.4, on: .main, in: .default)
             .autoconnect()
             .sink { [weak self] _ in
                 guard let self = self else { return }
                 self.timerCalls += 1
                 if self.timerCalls >= 5 {
-                    self.timerCalls = 0
-                    self.timerCancellable?.cancel()
-                    self.timerCancellable = nil
+                    self.cancelTimer()
                 }
                 else {
                     self.processQueue.async {
