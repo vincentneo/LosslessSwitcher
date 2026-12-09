@@ -45,6 +45,9 @@ class OutputDevices: ObservableObject {
     init() {
         self.outputDevices = self.coreAudio.allOutputDevices
         self.defaultOutputDevice = self.coreAudio.defaultOutputDevice
+        if let savedUID = Defaults.shared.selectedDeviceUID {
+            self.selectedOutputDevice = self.outputDevices.first(where: { $0.uid == savedUID })
+        }
         self.getDeviceSampleRate()
         
         changesCancellable =
