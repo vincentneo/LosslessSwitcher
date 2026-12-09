@@ -11,65 +11,49 @@ struct MenuView: View {
     
     @EnvironmentObject private var outputDevices: OutputDevices
     @EnvironmentObject private var defaults: Defaults
-    
+
+    private var bitDepthBinding: Binding<Bool> {
+        Binding(
+            get: { defaults.userPreferBitDepthDetection },
+            set: { defaults.setPreferBitDepthDetection(newValue: $0) }
+        )
+    }
+
+    private var selectedDeviceBinding: Binding<String?> {
+        Binding(
+            get: { outputDevices.selectedOutputDevice?.uid },
+            set: { uid in
+                outputDevices.selectedOutputDevice = uid.flatMap { uid in
+                    outputDevices.outputDevices.first(where: { $0.uid == uid })
+                }
+                defaults.selectedDeviceUID = uid
+            }
+        )
+    }
+
     var body: some View {
         VStack {
             ContentView()
             
             Divider()
             
-            Button {
-                defaults.userPreferIconStatusBarItem.toggle()
-            } label: {
-                Text(defaults.statusBarItemTitle)
+            Picker("Menu Bar Shows", selection: $defaults.userPreferIconStatusBarItem) {
+                Text("Icon").tag(true)
+                Text("Sample Rate").tag(false)
             }
-            
-            Button {
-                defaults.userPreferBitDepthDetection.toggle()
-            } label: {
-                HStack {
-                    Text("Bit Depth Switching")
-                    if defaults.userPreferBitDepthDetection {
-                        Image(systemName: "checkmark")
-                    }
-                }
-            }
-            
-            Button {
-                defaults.userPreferSampleRateMultiples.toggle()
-            } label: {
-                HStack {
-                    Text("Prefer Closest Sample Rate Multiple")
-                    if defaults.userPreferSampleRateMultiples {
-                        Image(systemName: "checkmark")
-                    }
-                }
-            }
-            
-            Menu {
-                Button {
-                    outputDevices.selectedOutputDevice = nil
-                    defaults.selectedDeviceUID = nil
-                } label: {
-                    if outputDevices.selectedOutputDevice == nil {
-                        Image(systemName: "checkmark")
-                    }
-                    Text("Default Device")
-                }
+
+            // Toggles render as native menu items with checkmarks in `.menu` style;
+            // an Image inside a Button label is dropped.
+            Toggle("Bit Depth Switching", isOn: bitDepthBinding)
+
+            Toggle("Prefer Closest Sample Rate Multiple", isOn: $defaults.userPreferSampleRateMultiples)
+
+            Picker("Selected Device", selection: selectedDeviceBinding) {
+                Text("Default Device").tag(String?.none)
 
                 ForEach(outputDevices.outputDevices, id: \.uid) { device in
-                    Button {
-                        outputDevices.selectedOutputDevice = device
-                        defaults.selectedDeviceUID = device.uid
-                    } label: {
-                        Text(device.name)
-                        if outputDevices.selectedOutputDevice?.uid == device.uid {
-                            Image(systemName: "checkmark")
-                        }
-                    }
+                    Text(device.name).tag(device.uid)
                 }
-            } label: {
-                Text("Selected Device")
             }
             
             Menu {
