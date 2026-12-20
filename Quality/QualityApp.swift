@@ -12,7 +12,7 @@ struct QualityApp: App {
     
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     
-    @State private var controller = MenuBarController()
+    @ObservedObject private var controller = MenuBarController.shared
     @ObservedObject private var defaults = Defaults.shared
     
     var body: some Scene {
@@ -26,8 +26,7 @@ struct QualityApp: App {
                     .padding(.horizontal, 8)
             }
             else {
-                SampleRateLabel()
-                    .environmentObject(controller.outputDevices)
+                SampleRateLabel(title: controller.statusBarTitle)
             }
         }
         .menuBarExtraStyle(.menu)
